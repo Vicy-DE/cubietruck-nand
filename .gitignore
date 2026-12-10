@@ -1,0 +1,16 @@
+# Build products, images and logs never belong in this repository;
+# binaries are published as release assets.
+*.o
+*.ko
+*.deb
+*.img
+*.img.*
+*.tar.*
+*.zip
+*.log
+__pycache__/
+*.pyc
+
+# local secrets
+secrets.sh
+.env
