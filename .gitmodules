@@ -7,3 +7,6 @@
 [submodule "ctnand-dt"]
 	path = ctnand-dt
 	url = https://github.com/Vicy-DE/ctnand-dt.git
+[submodule "ctnand-readretry"]
+	path = ctnand-readretry
+	url = https://github.com/Vicy-DE/ctnand-readretry.git
