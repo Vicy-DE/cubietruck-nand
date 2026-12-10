@@ -10,3 +10,6 @@
 [submodule "ctnand-readretry"]
 	path = ctnand-readretry
 	url = https://github.com/Vicy-DE/ctnand-readretry.git
+[submodule "mlcguard"]
+	path = mlcguard
+	url = https://github.com/Vicy-DE/mlcguard.git

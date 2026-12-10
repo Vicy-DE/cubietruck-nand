@@ -54,7 +54,7 @@ Each module is its own repository, included here as a git submodule.
 | Path | Status | Content |
 |---|---|---|
 | [ctnand-dt/](ctnand-dt) | available | Flash layout (single source of truth) and the device-tree overlay for Debian's unmodified DTB, with a generator and a check suite |
-| `mlcguard/` | coming | Stacked MTD module: protects MLC lower pages against paired-page corruption on power loss (backup log), so UBI/UBIFS can run on full-MLC NAND |
+| `mlcguard/` | available | Stacked MTD module: protects MLC lower pages against paired-page corruption on power loss (backup log), so UBI/UBIFS can run on full-MLC NAND |
 | `ctnand-readretry/` | available | Hynix H27UCG8T2ATR read-retry for Linux (`ctnand_rr`) and U-Boot |
 | `ctnand-u-boot/` | coming | U-Boot 2023.01 patch series: NAND SPL, UBIFS/extlinux boot, raw fallback slots |
 | `ctnand-qemu-rig/` | coming | Test rig: QEMU with Debian's armmp kernel, UBI/UBIFS on a simulated MLC NAND, power-cut campaigns |
