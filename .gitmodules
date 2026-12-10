@@ -13,3 +13,6 @@
 [submodule "mlcguard"]
 	path = mlcguard
 	url = https://github.com/Vicy-DE/mlcguard.git
+[submodule "ctnand-u-boot"]
+	path = ctnand-u-boot
+	url = https://github.com/Vicy-DE/ctnand-u-boot.git
