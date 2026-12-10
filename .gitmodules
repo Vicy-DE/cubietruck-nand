@@ -1,0 +1,6 @@
+[submodule "legacy/sunxi-nand-bsp-port"]
+	path = legacy/sunxi-nand-bsp-port
+	url = https://github.com/Vicy-DE/sunxi-nand-bsp-port.git
+[submodule "legacy/cubietruck-esp32-rig"]
+	path = legacy/cubietruck-esp32-rig
+	url = https://github.com/Vicy-DE/cubietruck-esp32-rig.git
