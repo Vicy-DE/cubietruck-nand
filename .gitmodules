@@ -4,3 +4,6 @@
 [submodule "legacy/cubietruck-esp32-rig"]
 	path = legacy/cubietruck-esp32-rig
 	url = https://github.com/Vicy-DE/cubietruck-esp32-rig.git
+[submodule "ctnand-dt"]
+	path = ctnand-dt
+	url = https://github.com/Vicy-DE/ctnand-dt.git
