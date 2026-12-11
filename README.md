@@ -57,7 +57,7 @@ Each module is its own repository, included here as a git submodule.
 | `mlcguard/` | available | Stacked MTD module: protects MLC lower pages against paired-page corruption on power loss (backup log), so UBI/UBIFS can run on full-MLC NAND |
 | `ctnand-readretry/` | available | Hynix H27UCG8T2ATR read-retry for Linux (`ctnand_rr`) and U-Boot |
 | `ctnand-u-boot/` | available | U-Boot 2023.01 patch series: NAND SPL, UBIFS/extlinux boot, raw fallback slots |
-| `ctnand-qemu-rig/` | coming | Test rig: QEMU with Debian's armmp kernel, UBI/UBIFS on a simulated MLC NAND, power-cut campaigns |
+| `ctnand-qemu-rig/` | available | Test rig: QEMU with Debian's armmp kernel, UBI/UBIFS on a simulated MLC NAND, power-cut campaigns |
 | [legacy/sunxi-nand-bsp-port/](legacy/sunxi-nand-bsp-port) | archived | First approach: the Allwinner BSP NAND FTL ported to Linux 6.x, with its build scripts and packaging |
 | [legacy/cubietruck-esp32-rig/](legacy/cubietruck-esp32-rig) | legacy | Bench rig: ESP32 presses RESET/FEL, serial console capture, USB power switching |
 

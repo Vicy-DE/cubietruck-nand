@@ -16,3 +16,6 @@
 [submodule "ctnand-u-boot"]
 	path = ctnand-u-boot
 	url = https://github.com/Vicy-DE/ctnand-u-boot.git
+[submodule "ctnand-qemu-rig"]
+	path = ctnand-qemu-rig
+	url = https://github.com/Vicy-DE/ctnand-qemu-rig.git
