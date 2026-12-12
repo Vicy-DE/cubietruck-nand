@@ -61,9 +61,23 @@ The premise that mainline sets `NAND_NEED_SCRAMBLING` only for the ETR sibling d
 
 Unchanged from 02 §3.3: mainline has none for this chip; the vendor "mode 2" sequence and Boris Brezillon's 2014 RFC for this exact ID agree. Without the parser hook of 02, the module installs it after probe: it takes `chip->lock` and `chip->controller->lock` (public fields in `rawnand.h`, same order as the core's `nand_get_device()`), reads the OTP table, sets `chip->ops.setup_read_retry` and `chip->read_retries`, and releases. No dependency on load order; partitions come from the standard `fixed-partitions` parser.
 
-### 2.4 Pairing [assumed]
+### 2.4 Pairing [measured on the chip, 2026-12-12]
 
-Distance-3 scheme as for the ETR sibling: lower pages 0, 1, 3, 5 … 253; upper pages 2, 4 … 254, 255. Upper page n shares cells with lower page n−3, except page 2 (with page 0) and page 255 (with page 253). **Not confirmed for this chip.** Everything in sections 4 and 5 depends on it. Bench test 2.3 decides.
+**The distance-3 assumption over single pages was wrong.** Measured on board #1 (program time of every page of a block; the damage a half-written word line does; evidence in `scratch/mlc-integrity-2026-12-12/` of the bench PC, tools included):
+
+- The pages come in couples (2j, 2j+1), the two halves of one word line. Lower couples: pages 0-1, 2-3 and 4k+2, 4k+3. Upper couples: 4k, 4k+1 (k ≥ 1) and 254, 255. Partners: (4, 5) → (0, 1); (4k, 4k+1) → (4k−6, 4k−5); (254, 255) → (250, 251). Program times, bus included: lower 2.6 ms, first upper page 4.4 ms, second upper page 3.75 ms.
+- **The first page of an upper couple cannot be read at the default read level until the second one is programmed** (uncorrectable with BCH 40/1024 in about half the cases, 20-40 bitflips per 1024 bytes otherwise), and its lower partner then reads with 15-40 bitflips per 1024 bytes. Programming the second page repairs both. No power cut is involved: UBI and UBIFS leave blocks open after any page, so the first installation (2026-12-12, mlcguard with single pages) ended with five such pages in 201 written blocks, both UBIFS master blocks among them, and failed on the first read of one.
+- The newest upper couple of an open block stays weak until more pages follow: its first page had up to 40 bitflips per 1024 bytes (median 8, 256 samples) while it was the newest couple, up to 22 after the next lower couple, at most 8 after the next upper couple. Read-retry is therefore part of normal operation on open blocks, not only of ageing.
+- Read-retry (`ctnand_rr`) recovers the half-written pages, but only just: at the first level that succeeds (retry 4) they have 23-39 bitflips per 1024 bytes. Level 7 reads them with 0-2, but fails on complete word lines.
+
+Consequences, implemented the same day:
+
+- `mlcguard` has **write units** (`unit_pages=2`): a couple is one page of the guard device (16384 bytes = UBI's minimum I/O unit) and is always programmed as a whole. With couples as pages, the chip's pairing is exactly the distance-3 rule the core already had (128 units per block), so the pool now programs lower pages only and the backups cover the right pages.
+- `ctnand_rr` must be enabled (not `probe_only`) below mlcguard.
+- U-Boot sees 8192-byte pages and cannot attach a UBI with a 16384-byte minimum I/O unit: its `ctnand_fs` step fails and it boots the FIT slots, until its UBI gets the same unit.
+- Raw images (SPL, U-Boot, FIT slots) end on an open block too: an image whose last page is 4k leaves that page unreadable at the default level, and the last upper couple of any image stays weak. The writer should program filler pages up to page 4⌊L/4⌋+5 after the last image page L.
+
+Not measured: the damage of a real power cut during an upper-page program (bench test 2.3). That it hits exactly the partner above follows from the shared cells.
 
 ### 2.5 U-Boot [verified in `uboot-mainline/`, 2025.04]
 
