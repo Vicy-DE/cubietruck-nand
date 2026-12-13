@@ -60,7 +60,7 @@ Answers to the four verification questions of the last change are in section 2.1
 | Seed selection (`sunxi_nfc_randomizer_state`) | page number modulo table size, ECC variant by step size | identical logic |
 | Bad-block marker bytes | kept unscrambled (`sunxi_nfc_randomize_bbm`) | identical |
 | Subpage writes | off for MLC; `NAND_NO_SUBPAGE_WRITE` set when scrambling | identical |
-| Resulting UBI geometry | min I/O 8192, VID header at 8192, data at 16384, LEB 2 080 768 B | identical |
+| Resulting UBI geometry | min I/O 16384 (2 pages of 8192: mlcguard `unit_pages=2` in Linux, `CONFIG_MTD_UBI_MIN_IO_PAGES=2` in U-Boot, patch P15), VID header at 16384, data at 32768, LEB 2 064 384 B | identical |
 
 - **Correction to the problem statement:** mainline Linux does not set `NAND_NEED_SCRAMBLING` only for the H27UCG8T2**E**TR. The H27UCG8T2**A**TR entry carries the flag as well, in Linux 6.12 (`nand_ids.c:53`) and in both U-Boot versions. What Linux has only for the ETR is the pairing scheme for SLC mode, which is no longer needed.
 - So the Linux module and the U-Boot patch need **no** scrambling code. Both sides must only pin the same ECC in their device trees: `nand-ecc-strength = <40>`, `nand-ecc-step-size = <1024>`, no `nand-ecc-maximize`.
@@ -244,7 +244,7 @@ Boundaries as in `02-new-driver-design.md` section 6; `rootfs` is now full MLC. 
 | 8–11 | 0x0100_0000 | 8 MiB | `bootenv` | — | reserved, erased, unused | nobody |
 | 12–35 | 0x0180_0000 | 48 MiB | `boot-a` | normal | fallback FIT: kernel + initrd + DTB, sha256 | Linux `ctnand-slot-sync` |
 | 36–59 | 0x0480_0000 | 48 MiB | `boot-b` | normal | fallback FIT, the known-good kernel before that | Linux `ctnand-slot-sync` |
-| 60–4091 | 0x0780_0000 | 8064 MiB | `rootfs` | normal, **full MLC**: 4032 PEBs of 2 MiB, LEB 2 080 768 B | UBI, volume `rootfs`, UBIFS (zstd), contains `/boot` | Linux only |
+| 60–4091 | 0x0780_0000 | 8064 MiB | `rootfs` | normal, **full MLC**: 4032 PEBs of 2 MiB, LEB 2 064 384 B | UBI, volume `rootfs`, UBIFS (zstd), contains `/boot` | Linux only |
 | 4092–4095 | 0x1_FF80_0000 | 8 MiB | (`bbt` in U-Boot only) | normal | on-flash bad-block table, main + mirror | Linux NAND core only |
 
 "Normal" = the one mainline format of section 2.1 (2): BCH 40 bit/1 KiB, scrambler, mainline OOB layout, marker bytes unscrambled.
@@ -422,7 +422,7 @@ A root filesystem is unclean after every power cut. What U-Boot does:
 |---|---|---|
 | An older page in a journal-head LEB; the nodes in it belong to other files | mount succeeds, or replay stops with an error, depending on the position | boot `l0`, or slots |
 | A page with nodes of the kernel or initrd being installed (they sit in the journal head until garbage collection moves them) | node CRC error while loading | `l1`, the previous kernel |
-| VID header of a PEB (page 1) damaged while its data pages are written | UBI drops the PEB as corrupted; that LEB is gone | as above, by content of the LEB |
+| VID header of a PEB (pages 2–3, the second 2-page unit) damaged while its data pages are written | UBI drops the PEB as corrupted; that LEB is gone | as above, by content of the LEB |
 | A page of the log, of the index, or of the master LEBs during a commit | mount fails if the redundancy of that structure does not cover it | slots |
 
 - The files of the **previous** kernel were written weeks earlier and normally sit in closed LEBs that are not written during the cut. They can be hit only if garbage collection is moving them at that moment.
@@ -547,7 +547,7 @@ Standard Debian packages used: `linux-image-armmp`, `linux-headers-armmp`, `init
 1. **Page format.** Use the stock `sunxi_nand` settings for this chip and change none of them: BCH 40 bit/1 KiB, 8 steps, 4 user bytes + 70 ECC bytes per step, scrambler through the stock `NAND_NEED_SCRAMBLING` flag with the mainline seed tables, marker bytes unscrambled. State `nand-ecc-strength = <40>` and `nand-ecc-step-size = <1024>` in the device tree; do not use `nand-ecc-maximize`. The module must not add its own scrambling (section 2.1 (2)).
 2. **Bad blocks.** `nand-on-flash-bbt`, table in the last four blocks (the sunxi driver sets `NAND_BBT_NO_OOB`). Linux is the only writer. A block that Linux marks bad at run time must reach the table.
 3. **Partitions.** Names and sizes exactly as in section 4. `spl`, `uboot`, `boot-a`, `boot-b` writable from Linux; `spl` must allow raw page writes with OOB.
-4. **UBI.** One UBI device on `rootfs`, default VID header offset (8192), volume name `rootfs`, no fastmap. The module only lifts the MLC refusal; it must not change the erase-block geometry that UBI sees (2 MiB PEBs).
+4. **UBI.** One UBI device on `rootfs`, default VID header offset (16384, one minimum I/O unit of 2 pages), volume name `rootfs`, no fastmap. The module only lifts the MLC refusal; it must not change the erase-block geometry that UBI sees (2 MiB PEBs).
 5. **UBIFS.** Default format; compressor zstd, lzo or zlib; no fscrypt, no authentication. `/boot` is a plain directory in the root volume. File names in `extlinux.conf` are real files or symlinks inside the volume.
 6. **Read-retry.** The module and P6 use the same OTP table. The module returns the chip to the default register set on reboot, halt, kexec and panic paths, because the BROM and the SPL read without retry.
 7. **Device tree.** `ctnand.dtbo` must apply with U-Boot's libfdt to Debian's unmodified `sun7i-a20-cubietruck.dtb`. If that DTB has no `__symbols__` node, the overlay must use path-based targets and no references to base labels. The hook tests this with `fdtoverlay` for every new kernel.
